@@ -1,0 +1,66 @@
+1. insert into mp_device_date when we are receving this kind of params from MQTT
+{
+  "position": {
+    "lat": "26.852770",
+    "lng": "75.779541"
+  },
+  "date": "2025-06-24",
+  "time": "11:39:56",
+  "CL": "0.00000",
+  "PH": "0.00000",
+  "CND": "0.00000",
+  "TDS": "0.00000",
+  "TEMP": "0.00000",
+  "AFE_id": "00000000000000000000000000000000",
+  "Sensor_ID": "A12345"
+}
+and update mode_id = 2 from device where device_id = ?
+
+2. insert into mp_device_raw_data when are receving this kind of params from MQTT
+{
+  "position": {
+    "lat": "26.852770",
+    "lng": "75.779541"
+  },
+  "date": "2025-06-24",
+  "time": "11:39:56",
+  "R11": "0.00000",
+  "R12": "0.00000",
+  "R13": "0.00000",
+  "R14": "0.00000",
+  "R21": "0.00000",
+  "R22": "0.00000",
+  "R23": "0.00000",
+  "R24": "0.00000",
+  "R31": "0.00000",
+  "R32": "0.00000",
+  "R33": "0.00000",
+  "R34": "0.00000",
+  "T1": "0.00000",
+  "T2": "0.00000",
+  "C1": "0.00000",
+  "C2": "0.00000",
+  "R11_2W": "0.00000",
+  "R12_2W": "0.00000",
+  "R33_2W": "0.00000",
+  "R34_2W": "0.00000",
+  "CL": "0.00000",
+  "PH": "0.00000",
+  "CND": "0.00000",
+  "TDS": "0.00000",
+  "TEMP": "0.00000",
+  "AFE_id": "00000000000000000000000000000000",
+  "Sensor_ID": "A12345"
+}
+and update mode = 1 from device where device_id = ?
+
+3. In register  new device create api for Choose Device mode (table - device_mode) and Choose Device Protocol (table - device_protocol)
+Also update in device_mode id and device_protocol id in device table
+
+4. https://chatpilot.live/hydroscope_cities.json
+cities api for add new city
+
+5. while adding device also add hardware_id into device_hardware table. And after receving first data from that hardware, update all other columns
+
+ 
+

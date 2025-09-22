@@ -1,0 +1,588 @@
+.category-box {
+  transition: transform 0.2s, box-shadow 0.2s;
+  border-radius: 10px;
+}
+
+.category-box:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+.bg-gray {
+  background-color: #f0f4f7;
+}
+
+.deviceInfoCard .deviceInfoTitle {
+  padding: 20px;
+  background-color: #1F4991;
+  color: white;
+}
+
+
+/* Login Page */
+.hydro-auth-container {
+  background: linear-gradient(to right, #2B7AC3 53%, #c2d8f2 95%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.hydro-auth-row {
+  align-items: center;
+  justify-content: center;
+}
+
+.hydro-auth-col {
+  background-color: transparent;
+  /* Main container for the two panels */
+  border-radius: 25px;
+  /* Large border radius for the overall shape */
+  overflow: hidden;
+  /* Subtle shadow for depth */
+  display: flex;
+  /* Use flexbox to arrange the two panels */
+  /* height: 600px; */
+  /* Fixed height for the entire login card */
+}
+
+.hydro-login-panel-left {
+  background-color: #ffffff;
+  /* White background for the left login form section */
+  flex: 0 0 55%;
+  /* Takes 55% of the width */
+  padding: 40px;
+  border-radius: 25px;
+  border-bottom-right-radius: 205px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.hydro-login-content-wrapper {
+  width: 100%;
+  max-width: 480px;
+  padding: 70px 20px !important;
+}
+
+.hydro-login-welcome-text {
+  margin-bottom: 30px;
+}
+
+.hydro-login-welcome-heading {
+  font-size: 2.2rem;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 5px;
+}
+
+.hydro-login-signin-text {
+  font-size: 1.5rem;
+  color: #555;
+  margin-bottom: 15px;
+}
+
+.hydro-login-credentials-text {
+  font-size: 1rem;
+  color: #777;
+}
+
+.hydro-login-form {
+  width: 100%;
+}
+
+.hydro-form-group {
+  margin-bottom: 20px;
+}
+
+.hydro-form-label {
+  font-weight: 500;
+  color: #444;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.hydro-form-control {
+  border-radius: 8px;
+  padding: 12px 15px;
+  border: 1px solid #ddd;
+  font-size: 1rem;
+  background: #F2F2F2;
+}
+
+.hydro-form-control:focus {
+  border-color: #7ab7ed;
+  /* A subtle blue on focus */
+  box-shadow: 0 0 0 0.25rem rgba(122, 183, 237, 0.25);
+}
+
+.hydro-error-text {
+  font-size: 0.875rem;
+  margin-top: 5px;
+}
+
+.hydro-login-options {
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.hydro-remember-me .hydro-checkbox-input {
+  margin-right: 8px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+}
+
+.hydro-remember-me .hydro-checkbox-label {
+  font-size: 0.95rem;
+  color: #555;
+  cursor: pointer;
+}
+
+.hydro-forgot-password-link {
+  color: #4c8bf5;
+  /* Blue for the link */
+  text-decoration: none;
+  font-size: 0.95rem;
+  transition: color 0.2s ease-in-out;
+}
+
+.hydro-forgot-password-link:hover {
+  color: #3366cc;
+  text-decoration: underline;
+}
+
+.hydro-login-button-container {
+  margin-top: 30px;
+}
+
+.hydro-signin-button {
+  background-color: #4c8bf5;
+  /* Blue button */
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  transition: background-color 0.2s ease-in-out, transform 0.1s ease;
+  cursor: pointer;
+}
+
+.hydro-signin-button:hover {
+  background-color: #3b72d1;
+  transform: translateY(-1px);
+}
+
+.hydro-signin-button:disabled {
+  background-color: #a0c3f7;
+  cursor: not-allowed;
+}
+
+
+.hydro-logo-panel-right {
+  /* Dark blue gradient for the right section */
+  flex: 0 0 45%;
+  /* Takes 45% of the width */
+  border-top-right-radius: 25px;
+  border-bottom-right-radius: 25px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  /* For the background pattern */
+  overflow: hidden;
+  /* To contain the pseudo-element pattern */
+}
+
+
+
+.hydro-brand-logo-link {
+  z-index: 1;
+  /* Ensure logo is above the pattern */
+}
+
+.hydro-main-logo {
+  width: 272px;
+  /* Adjust size as needed */
+  height: auto;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.2));
+  /* Soft shadow for the logo */
+}
+
+.hydro-company-name {
+  color: #ffffff;
+  font-size: 2.8rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-top: 20px;
+  z-index: 1;
+  /* Ensure text is above the pattern */
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.hydro-copyright-text {
+  color: #777;
+  /* Darker gray for copyright */
+  font-size: 0.9rem;
+  margin-top: 30px;
+  font-weight: 500;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* Adjustments for responsiveness */
+@media (max-width: 992px) {
+  .hydro-auth-col {
+    flex-direction: column;
+    /* Stack panels vertically on smaller screens */
+    height: auto;
+    /* Auto height when stacked */
+  }
+
+  .hydro-login-panel-left {
+    border-radius: 25px 25px 0 0;
+    /* Adjust border radius for top panel */
+    flex: none;
+    /* Remove flex sizing */
+    width: 100%;
+    padding: 30px;
+  }
+
+  .hydro-logo-panel-right {
+    border-radius: 0 0 25px 25px;
+    /* Adjust border radius for bottom panel */
+    flex: none;
+    /* Remove flex sizing */
+    width: 100%;
+    padding: 30px;
+  }
+
+  .hydro-main-logo {
+    width: 100px;
+  }
+
+  .hydro-company-name {
+    font-size: 2.2rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .hydro-auth-container {
+    padding: 15px;
+  }
+
+  .hydro-login-welcome-heading {
+    font-size: 1.8rem;
+  }
+
+  .hydro-login-signin-text {
+    font-size: 1.2rem;
+  }
+
+  .hydro-login-credentials-text {
+    font-size: 0.9rem;
+  }
+
+  .hydro-signin-button {
+    padding: 10px 15px;
+    font-size: 1rem;
+  }
+}
+
+
+
+
+
+/* TOP BAR CSS */
+.topbarSearchAndRightMenuData {
+  display: flex;
+  width: 100%;
+  border: 1px solid #1F49914D;
+  border-radius: 12px;
+}
+
+.topbarSearchAndRightMenuData .topbarSearchDiv {
+  display: flex;
+  width: 50%;
+}
+
+.topbarSearchAndRightMenuData .topbarRightMenuDiv {
+  display: flex;
+  justify-content: flex-end;
+  width: 50%;
+}
+
+.page-container.topbar-menu {
+  padding: 20px 0;
+}
+
+.topbarSearchDiv .topbar-search {
+  background-color: transparent;
+}
+
+.topbar-active .topbarSearchAndRightMenuData {
+  border: none;
+}
+
+.topbar-active .page-container.topbar-menu {
+  padding: 0;
+}
+
+
+
+
+/* Sidebar CSS */
+.mainSidebarMenu .simplebar-scrollable-y .simplebar-content {
+  padding: 0px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+
+/* Dashboard CSS */
+.dashboardTotalColums {
+  border: 1px solid;
+  background-color: white;
+  border-radius: 10px;
+  padding: 0;
+}
+
+.dashboardTotalColums .dashboardTotalLable {
+  height: 63%;
+  padding: 10px;
+}
+
+.dashboardTotalColums .dashboardTotalCount {
+  height: 37%;
+  background: var(--ct-menu-item-active-color);
+  color: #fff;
+  display: flex;
+  border-bottom-right-radius: 8px;
+  border-bottom-left-radius: 8px;
+  justify-content: center;
+  align-items: center;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.dashboardTotalColums .dashboardTotalLable h3 {
+  font-size: 15px;
+  margin-top: 10px;
+}
+
+.dashboardTotalRegColums .dashboardTotalRegIcn {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.dashboardTotalRegColums .dashboardTotalRegIcn span {
+  color: #000;
+  width: 45px;
+  height: 45px;
+  font-size: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.dashboardTotalRegColums .dashboardTotalRegIcn span.regionspan {
+  background-color: #FFF8AE;
+}
+
+.dashboardTotalRegColums .dashboardTotalRegIcn span.cityspan {
+  background-color: #DFFDFF;
+}
+
+.dashboardTotalRegColums .dashboardTotalRegIcn span.orgspan {
+  background-color: #FFD5F0;
+}
+
+.dashboardTotalRegColums .dashboardTotalRegIcn span.facspan {
+  background-color: #DBFFE1;
+}
+
+.dashboardTotalRegColums .dashboardTotalRegIcn h4 {
+  font-size: 18px;
+}
+
+.dashboardTotalRegColums .dashboardTotalRegIcn h3 {
+  font-size: 25px;
+  font-weight: 700;
+}
+
+
+.dashboardTotalRegColums .dashboardTotalRegCompare {
+  display: flex;
+  justify-content: end;
+}
+
+.dashboardTotalRegColums .dashboardTotalRegCompare h5 {
+  text-align: end;
+}
+
+
+.dashboardTotalRegColums .dashboardTotalRegCompare h5.inc {
+  color: #00DD00;
+}
+
+.dashboardTotalRegColums .dashboardTotalRegCompare h5.dec {
+  color: #DD0000;
+}
+
+
+.dashboardTotalRegColums .dashboardTotalRegCompare h4 {
+  font-weight: 400;
+}
+
+.dashboardUsersTable tr td svg {
+  width: 40px;
+  height: 40px;
+  padding: 7px;
+  border-radius: 50%;
+  margin-right: 10px;
+}
+
+.dashboardUsersTable tr:nth-child(1) td svg {
+  background-color: #FFF8AE;
+}
+
+.dashboardUsersTable tr:nth-child(2) td svg {
+  background-color: #FFD5F0;
+}
+
+.dashboardUsersTable tr:nth-child(3) td svg {
+  background-color: #DFFDFF;
+}
+
+.dashboardUsersTable tr:nth-child(4) td svg {
+  background-color: #DFFFE1;
+}
+
+.dashboardUsersTable tr td span {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+
+.category-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 1rem;
+
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.1);
+  }
+}
+
+.categoryCard {
+  background-color: var(--ct-menu-item-active-color);
+  color: white;
+}
+
+
+
+
+/* Sub Categories */
+.subcategoryInfoCardGrowth {
+  background-color: #D8FFD4;
+  font-size: 17px;
+  border: 4px solid #5BCA79;
+  padding: 0px 13px;
+  color: #5BCA79;
+  border-radius: 5px;
+}
+
+.subcategoryInfoCardGrowth svg {
+  transform: rotate(-40deg);
+  font-size: 23px;
+}
+
+.bg-light-subtle.h-100.card {
+  height: fit-content !important;
+  margin-bottom: 0;
+}
+
+/* Common */
+.table>thead {
+  background-color: var(--ct-menu-item-active-color);
+}
+
+.table>thead.table-light {
+  --ct-table-bg: auto;
+}
+
+.table>thead th {
+  color: #fff;
+  border: none;
+}
+
+.device-active {
+  color: #00DD00 !important;
+}
+
+.device-inactive {
+  color: #D70B0B !important;
+}
+
+@media (max-width: 1200px) {
+  .topbarSearchAndRightMenuData {
+    border: none;
+  }
+
+}
+
+/* inactive buttons */
+.inactive-page {
+  background-color: #f8f9fa;
+  /* light gray */
+  color: #6c757d;
+  /* muted text */
+  border: 1px solid #dee2e6;
+}
+
+/* active button */
+.active-page {
+  background-color: #1f4991 !important;
+  /* bootstrap primary */
+  color: white !important;
+  font-weight: 600;
+  border: 1px solid #1f4991 !important;
+}
+
+.deviceIcon {
+  background-color: #FFD9A3;
+}
+
+.orgIcon {
+  background-color: #AFFFA3;
+}
+
+.categoryIcon {
+  background-color: #FF9831;
+}
+
+.subcategoryIcon {
+  background-color: #765C8769;
+}
+
+.variantIcon {
+  background-color: #EEFF00;
+}
+
+.regionIcon {
+  background-color: #FFD9A3;
+}
+
+.cityIcon {
+  background-color: #FFA3A5;
+}
+
+.facilityIcon {
+  background-color: #BAA3FF;
+}

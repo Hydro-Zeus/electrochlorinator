@@ -1,0 +1,97 @@
+/* Four pastel quadrants background */
+.create-account-bg {
+  min-height: 100vh;
+  width: 100vw;
+  background:
+    linear-gradient(to bottom right, #f6e9e7 50%, transparent 50%),
+    linear-gradient(to top right, #eae7f6 50%, transparent 50%),
+    linear-gradient(to bottom left, #eaf7e4 50%, transparent 50%),
+    linear-gradient(to top left, #fafdde 50%, transparent 50%);
+  background-size: 50% 50%;
+  background-repeat: no-repeat;
+  background-position:
+    top left, top right,
+    bottom left, bottom right;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Card styling */
+.create-account-card {
+  background: #fff;
+  max-width: 510px;
+  border-radius: 24px;
+  box-shadow: 0 8px 28px rgba(30, 41, 59, 0.15);
+  border: none;
+}
+
+.create-account-inner {
+  border-radius: 16px;
+  background: #fff;
+  padding: 36px 32px;
+}
+
+.create-account-input {
+  border-radius: 9px;
+  padding: 10px 14px;
+  border: 1px solid #d3e0ef;
+  background: #f8f9fa;
+  font-size: 15px;
+  margin-bottom: 0.2rem;
+}
+
+.create-account-input:read-only {
+  background: #f0f0f0;
+  color: #aaa;
+  cursor: not-allowed;
+}
+
+/* Button */
+.btn-create-account {
+  background-color: #2e68be;
+  border: none;
+  font-weight: 600;
+  font-size: 1rem;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 1px 5px rgba(30, 60, 90, 0.07);
+  transition: background 0.18s;
+}
+
+.btn-create-account:hover {
+  background-color: #225098;
+}
+
+/* Section headings */
+.fw-bold, .fw-semibold {
+  font-weight: 600 !important;
+}
+.create-account-inner h6 {
+  font-weight: 700;
+  font-size: 1.08rem;
+  color: #333;
+}
+
+/* Checkbox label */
+.create-account-inner .form-check-label,
+.create-account-inner .form-label {
+  font-size: 0.97rem;
+  color: #333;
+}
+
+.create-account-inner .form-check-label.small {
+  font-size: 0.86rem;
+  color: #6c757d;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .create-account-card {
+    max-width: 98vw;
+    margin: 14px;
+  }
+  .create-account-inner {
+    padding: 18px 7px;
+  }
+}
