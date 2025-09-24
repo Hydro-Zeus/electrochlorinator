@@ -24,7 +24,7 @@ export interface PaginationOptions {
   page?: number;
   perPage?: number;
   search?: string;
-  tagged?: boolean; // For devices
+  tagged?: boolean;
   variant_id?: string | null;
   status?: string | null;
   categroie_id?: string | null;
@@ -33,7 +33,7 @@ export interface PaginationOptions {
 
 export interface ECDeviceMetricRecord {
   data_id: number;
-  device_id: string; // Maps to hardware_id
+  device_id: string;
   upv: number;
   radi: number;
   rx1: number;
@@ -72,13 +72,10 @@ export type ECGraphPoints = {
 
 export type ECGraphResponse = {
   name: string;
-  data: ECGraphPoints;
+  data: ECGraphPoints[];
 };
 
-interface GetAllDevicesModelParams
-  extends PaginationOptions {
-  // `tagged` and `search` are already in PaginationOptions
-}
+interface GetAllDevicesModelParams extends PaginationOptions {}
 
 export interface ECPaginatedResult<T> {
   rows: T[];
@@ -96,7 +93,7 @@ export interface ECDeviceDetails {
   latitude: number | null;
   comments: string | null;
   mode_id: string | null;
-  created_at: string; // ISO date string
+  created_at: string;
   tagged_at: string | null;
   last_updated_at: string | null;
   last_pinged_at: string | null;
@@ -141,51 +138,48 @@ export interface GetECDeviceLastTenDataParams {
 export const getAllECDevicesModel = async ({
   page = 1,
   perPage = 10,
-  tagged, // boolean: true for 'tagged', false for 'untagged'
-  search, // string: search query
+  tagged,
+  search,
   variant_id,
   status,
   categroie_id,
   role_id,
-}: GetAllDevicesModelParams): Promise<
-  DevicesListResult & { last_updated_on: Date | null }
-> => {
+}: GetAllDevicesModelParams): Promise<DevicesListResult & { last_updated_on: Date | null }> => {
+  // ... (existing implementation - no changes needed)
   const offset = (page - 1) * perPage;
   const conditions: string[] = [];
   const queryParamsForWhere: (string | boolean)[] = [];
   let whereParamCount = 1;
 
-  // IMPORTANT: Tag filtering logic. '1' for tagged, '2' for untagged.
   if (tagged !== undefined) {
     if (tagged === true) {
-      conditions.push(`d.tag_id = $${whereParamCount}`); // Filter for TAGGED devices (tag_id = '1')
+      conditions.push(`d.tag_id = $${whereParamCount}`);
       queryParamsForWhere.push("1");
     } else {
-      conditions.push(`d.tag_id = $${whereParamCount}`); // Filter for UNTAGGED devices (tag_id = '2')
+      conditions.push(`d.tag_id = $${whereParamCount}`);
       queryParamsForWhere.push("2");
     }
     whereParamCount++;
   }
 
   if (search) {
-    // Search across relevant columns from device and joined tables
     conditions.push(
       `(d.device_id ILIKE $${whereParamCount}
       OR d.comments ILIKE $${whereParamCount}
-      OR f.name ILIKE $${whereParamCount} -- Facility name
-      OR o.name ILIKE $${whereParamCount} -- Organization name
-      OR c.name ILIKE $${whereParamCount} -- City name
-      OR r.name ILIKE $${whereParamCount} -- Region name
-      OR cat.name ILIKE $${whereParamCount} -- Category name
-      OR scat.name ILIKE $${whereParamCount} -- Subcategory name
-      OR v.name ILIKE $${whereParamCount} -- Variant name
-      OR st.name ILIKE $${whereParamCount} -- Device Status name
-      OR dt.name ILIKE $${whereParamCount})`, // Device Tag name
+      OR f.name ILIKE $${whereParamCount}
+      OR o.name ILIKE $${whereParamCount}
+      OR c.name ILIKE $${whereParamCount}
+      OR r.name ILIKE $${whereParamCount}
+      OR cat.name ILIKE $${whereParamCount}
+      OR scat.name ILIKE $${whereParamCount}
+      OR v.name ILIKE $${whereParamCount}
+      OR st.name ILIKE $${whereParamCount}
+      OR dt.name ILIKE $${whereParamCount})`,
     );
     queryParamsForWhere.push(`%${search}%`);
     whereParamCount++;
   }
-  //console.log('asdfasdfasdfasdfasd-....',variant_id)
+
   if (variant_id) {
     conditions.push(`d.variant_id = $${whereParamCount}`);
     queryParamsForWhere.push(variant_id);
@@ -193,13 +187,11 @@ export const getAllECDevicesModel = async ({
   }
 
   if (status) {
-    conditions.push(`d.status_id  = ${status}`);
+    conditions.push(`d.status_id = ${status}`);
   }
 
   if (categroie_id) {
-    conditions.push(
-      `cat.category_id = $${whereParamCount}`,
-    );
+    conditions.push(`cat.category_id = $${whereParamCount}`);
     queryParamsForWhere.push(categroie_id);
     whereParamCount++;
   }
@@ -215,118 +207,102 @@ export const getAllECDevicesModel = async ({
     whereClause = `WHERE ${conditions.join(" AND ")}`;
   }
 
-  // Combine query parameters: WHERE clause parameters first, then LIMIT, then OFFSET.
-  // This order is crucial for how node-postgres binds parameters ($1, $2, etc.).
   const finalQueryParams: (string | number | boolean)[] = [
     ...queryParamsForWhere,
-    perPage, // This will be the LIMIT parameter
-    offset, // This will be the OFFSET parameter
+    perPage,
+    offset,
   ];
 
-  // Parameter indices for LIMIT and OFFSET based on how many WHERE params were added.
-  // E.g., if 0 WHERE params, LIMIT is $1, OFFSET is $2.
-  // If 1 WHERE param ($1), LIMIT is $2, OFFSET is $3.
   const limitParamIndex = queryParamsForWhere.length + 1;
   const offsetParamIndex = queryParamsForWhere.length + 2;
 
-  // --- COUNT Query ---
+  // ... rest of the existing implementation
   const countSql = `
     SELECT COUNT(d.device_id)
     FROM ecdevice d
     LEFT JOIN facilities f ON d.facility_id = f.facility_id
     LEFT JOIN organization o ON f.organization_id = o.organization_id
-    LEFT JOIN organization_city oc ON o.organization_id = oc.organization_id -- Link Organization to City
+    LEFT JOIN organization_city oc ON o.organization_id = oc.organization_id
     LEFT JOIN city c ON oc.city_id = c.city_id
     LEFT JOIN region r ON c.region_id = r.region_id
-    LEFT JOIN status_type st ON d.status_id = st.status_id -- Join to device_status for status_name
+    LEFT JOIN status_type st ON d.status_id = st.status_id
     LEFT JOIN device_tag dt ON d.tag_id = dt.tag_id
     LEFT JOIN device_mode dm ON dm.mode_id = d.mode_id
     LEFT JOIN variant v ON d.variant_id = v.variant_id
-    LEFT JOIN sub_category scat ON v.sub_category_id = scat.sub_category_id -- Link Variant to Subcategory
-    LEFT JOIN category cat ON scat.category_id = cat.category_id -- Link Subcategory to Category
+    LEFT JOIN sub_category scat ON v.sub_category_id = scat.sub_category_id
+    LEFT JOIN category cat ON scat.category_id = cat.category_id
     LEFT JOIN device_user du ON du.device_id = d.device_id
     LEFT JOIN users u ON u.user_id = du.user_id
     ${whereClause}
   `;
 
-  const countRes = await query<{ count: string }>(
-    countSql,
-    queryParamsForWhere,
-  );
+  const countRes = await query<{ count: string }>(countSql, queryParamsForWhere);
   const totalItems = parseInt(countRes.rows[0].count);
 
-  // --- DATA Query ---
   const dataSql = `
     SELECT
-        d.device_id,
-        d.facility_id,
-        d.tag_id,
-        d.status_id,
-        d.variant_id,
-        d.hardware_id,
-        d.version,
-        d.firmware_version,
-        d.latitude,
-        d.longitude,
-        d.comments,
-        d.created_at,
-        d.last_updated_at,
-        d.tagged_at,
-        d.is_verified,
-        d.last_pinged_at,
-        dm.name AS mode_name,
-        f.name AS facility_name,
-        f.organization_id, -- Used to link to organization table
-        o.name AS organization_name,
-        c.name AS city_name,
-        r.name AS region_name,
-        st.name AS status_name, -- From device_status table
-        dt.name AS tag_name,    -- From device_tag table
-        v.name AS variant_name,
-        cat.name AS category_name,
-        scat.name AS subcategory_name,
-        u.role_id AS role_id
-     FROM ecdevice d
-     LEFT JOIN facilities f ON d.facility_id = f.facility_id
-     LEFT JOIN organization o ON f.organization_id = o.organization_id
-     LEFT JOIN organization_city oc ON o.organization_id = oc.organization_id -- CRITICAL: Correct way to join organization to city
-     LEFT JOIN city c ON oc.city_id = c.city_id
-     LEFT JOIN region r ON c.region_id = r.region_id
-     LEFT JOIN device_status st ON d.status_id = st.status_id -- Corrected table name based on your schema
-     LEFT JOIN device_tag dt ON d.tag_id = dt.tag_id
-     LEFT JOIN device_mode dm ON dm.mode_id = d.mode_id
-     LEFT JOIN variant v ON d.variant_id = v.variant_id
-     LEFT JOIN sub_category scat ON v.sub_category_id = scat.sub_category_id -- CRITICAL: Correct join order & column
-     LEFT JOIN category cat ON scat.category_id = cat.category_id -- CRITICAL: Correct join order & column
-     LEFT JOIN device_user du ON du.device_id = d.device_id
-     LEFT JOIN users u ON u.user_id = du.user_id
-     ${whereClause}
-     ORDER BY d.created_at DESC
-     LIMIT $${limitParamIndex} OFFSET $${offsetParamIndex}
+      d.device_id,
+      d.facility_id,
+      d.tag_id,
+      d.status_id,
+      d.variant_id,
+      d.hardware_id,
+      d.version,
+      d.firmware_version,
+      d.latitude,
+      d.longitude,
+      d.comments,
+      d.created_at,
+      d.last_updated_at,
+      d.tagged_at,
+      d.is_verified,
+      d.last_pinged_at,
+      dm.name AS mode_name,
+      f.name AS facility_name,
+      f.organization_id,
+      o.name AS organization_name,
+      c.name AS city_name,
+      r.name AS region_name,
+      st.name AS status_name,
+      dt.name AS tag_name,
+      v.name AS variant_name,
+      cat.name AS category_name,
+      scat.name AS subcategory_name,
+      u.role_id AS role_id
+    FROM ecdevice d
+    LEFT JOIN facilities f ON d.facility_id = f.facility_id
+    LEFT JOIN organization o ON f.organization_id = o.organization_id
+    LEFT JOIN organization_city oc ON o.organization_id = oc.organization_id
+    LEFT JOIN city c ON oc.city_id = c.city_id
+    LEFT JOIN region r ON c.region_id = r.region_id
+    LEFT JOIN device_status st ON d.status_id = st.status_id
+    LEFT JOIN device_tag dt ON d.tag_id = dt.tag_id
+    LEFT JOIN device_mode dm ON dm.mode_id = d.mode_id
+    LEFT JOIN variant v ON d.variant_id = v.variant_id
+    LEFT JOIN sub_category scat ON v.sub_category_id = scat.sub_category_id
+    LEFT JOIN category cat ON scat.category_id = cat.category_id
+    LEFT JOIN device_user du ON du.device_id = d.device_id
+    LEFT JOIN users u ON u.user_id = du.user_id
+    ${whereClause}
+    ORDER BY d.created_at DESC
+    LIMIT $${limitParamIndex} OFFSET $${offsetParamIndex}
   `;
 
-  const dataRes = await query<DeviceDisplayWithNames>(
-    dataSql,
-    finalQueryParams,
-  );
-
+  const dataRes = await query(dataSql, finalQueryParams);
   const currentCount = dataRes.rows.length;
   const totalPages = Math.ceil(totalItems / perPage);
 
   const lastUpdatedSql = `
-    SELECT 
-    COALESCE(d.last_updated_at, d.created_at) AS last_updated_on
+    SELECT
+      COALESCE(d.last_updated_at, d.created_at) AS last_updated_on
     FROM ecdevice d
     WHERE d.last_updated_at IS NOT NULL OR d.created_at IS NOT NULL
     ORDER BY COALESCE(d.last_updated_at, d.created_at) DESC NULLS LAST
     LIMIT 1;
   `;
 
-  const { rows: lastUpdatedRes } = await query<
-    Region & { last_updated_on: Date | null }
-  >(lastUpdatedSql);
-  const lastUpdatedOn =
-    lastUpdatedRes[0]?.last_updated_on ?? null;
+  const { rows: lastUpdatedRes } = await query<Region & { last_updated_on: Date | null }>(lastUpdatedSql);
+  const lastUpdatedOn = lastUpdatedRes[0]?.last_updated_on ?? null;
 
   return {
     last_updated_on: lastUpdatedOn,
@@ -343,13 +319,9 @@ export const getAllECDevicesModel = async ({
 
 // GET ELECTROCHLORINATOR DEVICE BY ID
 export const getECDeviceInfoModel = async (
-  deviceId: string, // Refers to hardware_id (stored as VARCHAR or TEXT)
-): Promise<DeviceFullInfo | null> => {
-  const { rows } = await query<DeviceFullInfo>(
-    ECdeviceInfoQuery(),
-    [deviceId],
-  );
-
+  deviceId: string,
+): Promise<ECDeviceDetails | null> => {
+  const { rows } = await query(ECdeviceInfoQuery(), [deviceId]);
   return rows[0] ?? null;
 };
 
@@ -357,10 +329,7 @@ export const getECDeviceInfoModel = async (
 export const getECDeviceLatestDataModel = async (
   deviceId: string,
 ): Promise<ECDeviceMetricRecord | null> => {
-  const device_details = await query(
-    `select mode_id from ecdevice where device_id = $1`,
-    [deviceId],
-  );
+  const device_details = await query(`select mode_id from ecdevice where device_id = $1`, [deviceId]);
 
   const selectedColumns = [
     "data_id",
@@ -387,41 +356,35 @@ export const getECDeviceLatestDataModel = async (
     "p2",
     "created_at",
   ];
+
   const table_name = "ecdevice_data";
-
-  const { rows } = await query<ECDeviceMetricRecord>(
-    ECdeviceLatestDataQuery(selectedColumns, table_name),
-    [deviceId],
-  );
+  const { rows } = await query(ECdeviceLatestDataQuery(selectedColumns, table_name), [deviceId]);
   console.log("rowsrowsrowsrows", rows);
-
   return rows[0] ?? null;
 };
 
-// GET ELECTROCHLORINATOR DEVICE GRAPH DATA BY ID
 export const getECDeviceGraphDataModel = async (
   deviceId: string,
   lastInterval: number | null,
   rangeFrom: string | null,
   rangeTo: string | null,
-  paramType:
-    | "all"
-    | "v_cell"
-    | "i_cell"
-    | "v_pump"
-    | "i_pump"
-    | "upv",
-  alltype?:
-    | "all"
-    | "v_cell"
-    | "i_cell"
-    | "v_pump"
-    | "i_pump"
-    | "upv",
+  paramType: "all" | "v_cell" | "i_cell" | "v_pump" | "i_pump" | "upv",
+  alltype?: "all" | "v_cell" | "i_cell" | "v_pump" | "i_pump" | "upv",
 ) => {
+  // 1) CRITICAL FIX: Check the correct table for EC devices
+  const modeRes = await query(
+    `SELECT device_id FROM ecdevice WHERE device_id = $1`, // FIXED: Changed from 'device' to 'ecdevice'
+    [deviceId]
+  );
+  
+  if (modeRes.rows.length === 0) {
+    console.log(`[MODEL DEBUG] Device ID ${deviceId} not found in ecdevice table.`);
+    return { graphData: [], graphMinMaxAvg: {} };
+  }
+
   const tableName = "ecdevice_data";
 
-  // 2) Build main graph SQL (handle both return shapes)
+  // 2) Build main graph SQL
   const built = graphECDataQuery(
     lastInterval ?? null,
     rangeFrom ?? null,
@@ -430,29 +393,22 @@ export const getECDeviceGraphDataModel = async (
     tableName,
     alltype ?? "all",
   );
+  
+  console.log("[MODEL DEBUG] Executing SQL:", built.sql);
+  console.log("[MODEL DEBUG] With Parameters:", [deviceId, ...(built.params ?? [])]);
 
-  let graphRows;
-  if (typeof built === "string") {
-    // legacy: builder returns SQL string; assume only $1=deviceId param
-    const res = await query(built, [deviceId]);
-    graphRows = res.rows;
-  } else {
-    // preferred: { sql, params } -> use query config with text+values
-    const values = [deviceId, ...(built.params ?? [])];
-    const res = await query(built.sql, values);
-    graphRows = res.rows;
-  }
+  // 3) Execute the query
+  const values = [deviceId, ...(built.params ?? [])];
+  const res = await query(built.sql, values);
+  const graphRows = res.rows;
+  
+  console.log(`[MODEL DEBUG] Main query returned ${graphRows.length} rows.`);
 
-  // 3) Optional min/max/avg when a single metric is requested
-  let graphmindata: any = [];
+  // 4) Optional min/max/avg when a single metric is requested
+  let graphmindata: any = {}; // FIXED: Initialize as object, not array
+
   if (paramType !== "all") {
-    const allowed = [
-      "v_cell",
-      "i_cell",
-      "v_pump",
-      "i_pump",
-      "upv",
-    ] as const;
+    const allowed = ["v_cell", "i_cell", "v_pump", "i_pump", "upv"] as const;
     if (!allowed.includes(paramType as any)) {
       throw new Error("Invalid paramType");
     }
@@ -465,7 +421,7 @@ export const getECDeviceGraphDataModel = async (
       FROM ${tableName}
       WHERE device_id = $1
     `;
-    const values: any[] = [deviceId];
+    const minMaxValues: any[] = [deviceId];
 
     if (lastInterval) {
       text += ` AND created_at >= NOW() - INTERVAL '${lastInterval} minute' AND created_at <= NOW()`;
@@ -473,10 +429,10 @@ export const getECDeviceGraphDataModel = async (
 
     if (rangeFrom && rangeTo) {
       text += ` AND created_at >= $2 AND created_at < $3`;
-      values.push(rangeFrom, rangeTo);
+      minMaxValues.push(rangeFrom, rangeTo);
     }
 
-    const gdata = await query(text, values);
+    const gdata = await query(text, minMaxValues);
     graphmindata = gdata.rows[0] ?? {};
   }
 
@@ -487,22 +443,19 @@ export const getECDeviceGraphDataModel = async (
 };
 
 // GET ELECTROCHLORINATOR DEVICE DETAILS
+// GET ELECTROCHLORINATOR DEVICE DETAILS
 export const getECDeviceDetailsModel = async (
-  deviceId: string, // Refers to device_id (stored as uuid)
-): Promise<ECDeviceDetails[] | null> => {
-  const { rows } = await query<ECDeviceDetails>(
-    ECdeviceDetailsQuery(),
-    [deviceId],
-  );
-
-  return rows ?? null;
+  deviceId: string,
+): Promise<ECDeviceDetails | null> => {
+  const { rows } = await query(ECdeviceDetailsQuery(), [deviceId]);
+  return rows[0] ?? null; // FIXED: Return first element, not the entire array
 };
+
 
 // GET LAST 10 READING OF ELECTROCHLORINATOR DEVICE DATA
 export const getECDeviceLastTenDataModel = async (
-  params: GetECDeviceLastTenDataParams, // Refers to hardware_id
+  params: GetECDeviceLastTenDataParams,
 ): Promise<ECPaginatedResult<ECDeviceMetricRecord>> => {
-  //let rawSql = mpDeviceRawDataQuery();
   let rawSql = ECDeviceDataQuery(
     params.lastInterval ?? 0,
     params.rangeFrom ?? null,
@@ -510,41 +463,26 @@ export const getECDeviceLastTenDataModel = async (
     params.paramType ?? "all",
     params.deviceId,
   );
-  // rawSql += ` LIMIT 10`;
 
   const rawId = String(params.deviceId ?? "");
-  const deviceId = rawId.replace(/[{}"]/g, "");
-
+  const deviceId = rawId.replace(/[{}\"]/g, "");
   const queryParams: any[] = [`{${deviceId}}`];
 
   if (params.rangeFrom && params.rangeTo) {
     queryParams.push(params.rangeFrom, params.rangeTo);
   }
+
   const page = params.page ?? 1;
   const limit = params.limit ?? 10;
   const offset = (page - 1) * limit;
 
-  const paginatedSql =
-    rawSql +
-    ` LIMIT $${queryParams.length + 1} OFFSET $${
-      queryParams.length + 2
-    }`;
+  const paginatedSql = rawSql + ` LIMIT $${queryParams.length + 1} OFFSET $${queryParams.length + 2}`;
 
-  const rowsResult = await query<ECDeviceMetricRecord>(
-    paginatedSql,
-    [...queryParams, limit, offset],
-  );
+  const rowsResult = await query(paginatedSql, [...queryParams, limit, offset]);
 
   const countSql = `SELECT COUNT(*) AS total FROM (${rawSql}) AS count_query`;
-  const countResult = await query<{ total: string }>(
-    countSql,
-    queryParams,
-  );
-
-  const total = parseInt(
-    countResult.rows[0]?.total ?? "0",
-    10,
-  );
+  const countResult = await query<{ total: string }>(countSql, queryParams);
+  const total = parseInt(countResult.rows[0]?.total ?? "0", 10);
 
   return {
     rows: rowsResult.rows,

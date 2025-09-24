@@ -24,7 +24,7 @@ import {
 interface GetAllDevicesServiceParams {
   page?: number;
   perPage?: number;
-  tagged?: boolean; // Changed from string to boolean
+  tagged?: boolean;
   search?: string;
   variant_id?: string | null;
   status?: string | null;
@@ -42,7 +42,7 @@ export const getAllECDevicesService = async ({
   status,
   categroie_id,
   role_id,
-}: GetAllDevicesServiceParams): Promise<DevicesListResult> => {
+}: GetAllDevicesServiceParams): Promise<DevicesListResult & { last_updated_on: Date | null }> => {
   return await getAllECDevicesModel({
     page,
     perPage,
@@ -58,7 +58,7 @@ export const getAllECDevicesService = async ({
 // Get electrochlorinator device by ID
 export const getECDeviceInfoService = async (
   deviceId: string,
-): Promise<DeviceFullInfo | null> => {
+): Promise<ECDeviceDetails | null> => {
   return await getECDeviceInfoModel(deviceId);
 };
 
@@ -79,11 +79,11 @@ export const getECDeviceGraphDataService = async ({
   alltype,
 }: {
   deviceId: string;
-  lastInterval: number;
-  rangeFrom: any;
-  rangeTo: any;
-  paramType: any;
-  alltype?: any;
+  lastInterval: number | null; // FIXED: Changed from number to number | null
+  rangeFrom: string | null;    // FIXED: Changed from any to string | null
+  rangeTo: string | null;      // FIXED: Changed from any to string | null
+  paramType: "all" | "v_cell" | "i_cell" | "v_pump" | "i_pump" | "upv"; // FIXED: Added proper types
+  alltype?: "all" | "v_cell" | "i_cell" | "v_pump" | "i_pump" | "upv";  // FIXED: Added proper types
 }) => {
   return await getECDeviceGraphDataModel(
     deviceId,
@@ -98,7 +98,7 @@ export const getECDeviceGraphDataService = async ({
 // Get electrochlorinator device details
 export const getECDeviceDetails = async (
   deviceId: string,
-): Promise<ECDeviceDetails[] | null> => {
+): Promise<ECDeviceDetails | null> => {
   return await getECDeviceDetailsModel(deviceId);
 };
 

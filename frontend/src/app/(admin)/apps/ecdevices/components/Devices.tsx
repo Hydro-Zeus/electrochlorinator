@@ -235,7 +235,7 @@ const Devices: React.FC<DevicesProps> = ({
                   <IconifyIcon icon="rivet-icons:filter" className="me-2" />{" "}
                   Filter
                 </button>
-                <button
+                {/* <button
                   type="button"
                   className="btn btn-primary"
                   onClick={exportExcel}
@@ -245,7 +245,7 @@ const Devices: React.FC<DevicesProps> = ({
                     icon="flowbite:download-solid"
                     className="ms-2"
                   />
-                </button>
+                </button> */}
               </div>
             </div>
 

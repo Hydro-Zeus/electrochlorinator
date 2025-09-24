@@ -67,7 +67,7 @@ export const MENU_ITEMS: MenuItemType[] = [
     key: 'devices',
     label: 'Devices',
     icon: 'tabler:devices',
-    url: '/apps/devices',
+    url: '/apps/ecdevices',
     permission: 'view_device'
   },
   {

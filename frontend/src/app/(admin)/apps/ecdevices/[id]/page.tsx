@@ -37,6 +37,7 @@ import {
   getECDeviceGraphData,
 } from "@/api/ecApi";
 
+
 /* ------------------------------------------------------------------
    Types that exactly mirror our API payloads
 ------------------------------------------------------------------ */
@@ -62,6 +63,7 @@ export interface DeviceDetailData {
   mode_id: number | null;
 }
 
+
 export interface DeviceMetricData {
   v_cell: number;
   i_cell: number;
@@ -75,6 +77,7 @@ export interface DeviceMetricData {
   avg_i_pump_today: string;
   avg_upv_today: string;
 }
+
 
 // New interface for mode_id 1 data
 export interface Mode1MetricData {
@@ -102,6 +105,7 @@ export interface Mode1MetricData {
   p2: number;
   created_at: string;
 }
+
 
 /* ------------------------------------------------------------------
    Base ApexChart Options (defined once)
@@ -196,6 +200,7 @@ const baseSplineChartOptions: ApexOptions = {
   },
 };
 
+
 /* ------------------------------------------------------------------
    SplineArea Chart Component (Self-contained)
 ------------------------------------------------------------------ */
@@ -217,7 +222,9 @@ interface SplineAreaProps {
     }>
   >;
   setLoadingHistory: React.Dispatch<React.SetStateAction<boolean>>;
+  socketGraphData?: any;
 }
+
 
 const handleExportData = async (id: any) => {
   if (!id) {
@@ -227,6 +234,7 @@ const handleExportData = async (id: any) => {
   try {
     const response = await exportDeviceDetails(id);
 
+
     const contentDisposition = response.headers["content-disposition"];
     let filename = `device_details_${id}.csv`;
     if (contentDisposition) {
@@ -235,6 +243,7 @@ const handleExportData = async (id: any) => {
         filename = filenameMatch[1];
       }
     }
+
 
     const url = window.URL.createObjectURL(new Blob([response.data]));
     console.log("url", url);
@@ -256,7 +265,9 @@ const handleExportData = async (id: any) => {
   }
 };
 
+
 let historyQueryParams;
+
 
 const SplineArea: React.FC<SplineAreaProps> = ({
   deviceId,
@@ -264,22 +275,23 @@ const SplineArea: React.FC<SplineAreaProps> = ({
   historyPagination,
   setHistoryPagination,
   setLoadingHistory,
+  socketGraphData
 }) => {
   const [showRealTimeDropdown, setShowRealTimeDropdown] = useState(false);
   const [showHistoricalDropdown, setShowHistoricalDropdown] = useState(false);
 
+
   const [activeChartTab, setActiveChartTab] = useState<
     "realTime" | "historical"
   >("realTime");
+  // UPDATED: Default to 6 hours (360 minutes) - same as first codebase
   const [realTimeIntervalSelection, setRealTimeIntervalSelection] =
-    useState("15"); // Value in minutes
-  const [historicalSubTab, setHistoricalSubTab] = useState<"last" | "range">(
-    "last"
-  );
-  const [lastHistoricalIntervalSelection, setLastHistoricalIntervalSelection] =
-    useState("15"); // Value in minutes/seconds for history
+    useState("360");
+  // REMOVED: historicalSubTab state - only range will be available (same as first codebase)
+  // REMOVED: lastHistoricalIntervalSelection state
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+
 
   const [chartSeriesData, setChartSeriesData] = useState<ApexAxisChartSeries>(
     []
@@ -292,6 +304,7 @@ const SplineArea: React.FC<SplineAreaProps> = ({
   ]);
   const [showParameterDropdown, setShowParameterDropdown] = useState(false);
 
+
   const parameterOptions = [
     { id: "all", label: "ALL" },
     { id: "v_cell", label: "V_Cell" },
@@ -300,6 +313,7 @@ const SplineArea: React.FC<SplineAreaProps> = ({
     { id: "i_pump", label: "I_Pump" },
     { id: "upv", label: "uPv" },
   ];
+
 
   const handleParameterChange = useCallback((parameterId: string) => {
     if (parameterId === "all") {
@@ -317,10 +331,63 @@ const SplineArea: React.FC<SplineAreaProps> = ({
     }
   }, []);
 
+
+  useEffect(() => {
+    if (!socketGraphData || activeChartTab !== 'realTime') return;
+
+
+    const socketSeries = socketGraphData?.data?.finalResponse;
+    if (!socketSeries) return;
+
+
+    setChartSeriesData(prevSeries => {
+      if (!prevSeries?.length) return prevSeries;
+
+
+      console.log("Before append - Total series:", prevSeries.length);
+
+
+      const updated = prevSeries.map(series => {
+        // Find socket data for this parameter
+        const socketParam = socketSeries.find((s: any) =>
+          s.name.toLowerCase() === series.name.toLowerCase()
+        );
+
+
+        if (!socketParam?.data?.[0]) return series;
+
+
+        // Convert socket data to existing format
+        const newPoint = {
+          x: new Date(socketParam.data[0].x).toISOString(), // ISO string format
+          y: socketParam.data[0].y
+        };
+
+
+        // Simple append
+        const updatedData = [...series.data, newPoint];
+
+
+        console.log(`${series.name}: Added 1 point, total: ${updatedData.length}`);
+
+
+        return { ...series, data: updatedData };
+      });
+
+
+      console.log("After append - Updated series");
+      return updated;
+    });
+
+
+  }, [socketGraphData, activeChartTab, realTimeIntervalSelection]);
+
+
   // Refs for managing clicks outside the dropdowns to close them
   const realTimeDropdownRef = useRef<HTMLDivElement>(null);
   const historicalDropdownRef = useRef<HTMLDivElement>(null);
   const { id } = useParams<{ id: string }>();
+
 
   // Set initial dates to today
   useEffect(() => {
@@ -329,6 +396,7 @@ const SplineArea: React.FC<SplineAreaProps> = ({
     setStartDate(formattedDate);
     setEndDate(formattedDate);
   }, []); // Run only once on mount
+
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -347,14 +415,34 @@ const SplineArea: React.FC<SplineAreaProps> = ({
       }
     };
 
+
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
 
-  // Effect to fetch chart data whenever selection changes
-  // Effect to fetch chart data whenever selection changes
+
+  // UPDATED: Helper function to format date for API (same as first codebase)
+  const formatDateTimeForAPI = (date: Date) => {
+    const pad = (n: number) => n.toString().padStart(2, "0");
+    return (
+      date.getFullYear() +
+      "-" +
+      pad(date.getMonth() + 1) +
+      "-" +
+      pad(date.getDate()) +
+      "%20" +
+      pad(date.getHours()) +
+      ":" +
+      pad(date.getMinutes()) +
+      ":" +
+      pad(date.getSeconds())
+    );
+  };
+
+
+  // UPDATED: Effect to fetch chart data (matching first codebase approach)
   useEffect(() => {
     if (!deviceId) {
       setChartError("Device ID is missing for chart data.");
@@ -363,66 +451,55 @@ const SplineArea: React.FC<SplineAreaProps> = ({
       return;
     }
 
-    // ✅ Only fetch data for Real Time mode automatically
-    // ✅ For Historical mode, only fetch when specific conditions are met
-    const shouldFetchData = () => {
-      if (activeChartTab === "realTime") {
-        return true; // Always fetch for real-time
-      }
 
-      if (activeChartTab === "historical") {
-        if (historicalSubTab === "last") {
-          // Only fetch when lastHistoricalIntervalSelection changes (not when just switching to 'last' tab)
-          return true;
-        }
-
-        if (historicalSubTab === "range") {
-          // For range, we'll handle this separately via handleRangeUpdate
-          return false;
-        }
-      }
-
-      return false;
-    };
-
-    if (!shouldFetchData()) {
-      return; // Don't fetch data
+    // Only fetch data for Real Time mode automatically (same as first codebase)
+    if (activeChartTab !== 'realTime') {
+      return;
     }
+
 
     const fetchGraphData = async () => {
       setChartLoading(true);
       setChartError(null);
-      let queryParams = "";
+      let queryParams = '';
+
 
       // Determine alltype parameter
-      const alltypeParam = selectedParameters.includes("all")
-        ? "all"
-        : selectedParameters.join(",");
+      const alltypeParam = selectedParameters.includes('all') ? 'all' : selectedParameters.join(',');
 
-      if (activeChartTab === "realTime") {
-        // Real-time chart data
-        queryParams = `?paramType=all&lastInterval=${realTimeIntervalSelection}&alltype=${alltypeParam}`;
-      } else if (
-        activeChartTab === "historical" &&
-        historicalSubTab === "last"
-      ) {
-        // Historical Last N interval
-        queryParams = `?paramType=all&lastInterval=${lastHistoricalIntervalSelection}&alltype=${alltypeParam}`;
+
+      if (activeChartTab === 'realTime') {
+        const now = new Date();
+        const minutes = parseInt(realTimeIntervalSelection, 10); // Selected interval in minutes
+        const from = new Date(now.getTime() - minutes * 60000);
+
+
+        const formattedFrom = formatDateTimeForAPI(from);
+        const formattedTo = formatDateTimeForAPI(now);
+
+
+        // UPDATED: Real-time chart data using rangeFrom and rangeTo (same as first codebase)
+        queryParams = `?rangeFrom=${formattedFrom}&rangeTo=${formattedTo}&paramType=all&alltype=${alltypeParam}`;
       }
+
 
       try {
         const response = await getECDeviceGraphData(deviceId, queryParams);
+
 
         historyQueryParams =
           queryParams +
           `&page=${historyPagination.page}&limit=${historyPagination.limit}`;
 
+
         setLoadingHistory(true);
+
 
         const historyRes = await fetchECDeviceHistory(
           deviceId,
           historyQueryParams
         );
+
 
         setHistory(historyRes.data.rows || []);
         setHistoryPagination((prev) => ({
@@ -433,14 +510,17 @@ const SplineArea: React.FC<SplineAreaProps> = ({
           totalPages: historyRes.data.pagination?.totalPages || 0,
         }));
 
+
         const formattedSeries = (response?.data?.finalResponse || []).map(
           (series: any) => ({
             ...series,
             data: series.data.map((point: any) => {
               let y = point.y;
 
+
               if (!isNaN(Number(y))) {
                 const num = Number(y);
+
 
                 // Check if it's in exponential form or extremely large
                 if (num.toString().includes("e") || Math.abs(num) > 1e10) {
@@ -455,12 +535,14 @@ const SplineArea: React.FC<SplineAreaProps> = ({
                 }
               }
 
+
               return { ...point, y };
             }),
           })
         );
 
-        setChartSeriesData(response?.data?.finalResponse || []);
+
+        setChartSeriesData(formattedSeries);
       } catch (error: any) {
         console.error("Error fetching graph data:", error);
         setChartError(
@@ -473,91 +555,17 @@ const SplineArea: React.FC<SplineAreaProps> = ({
       }
     };
 
+
     fetchGraphData();
   }, [
     deviceId,
-    // Remove activeChartTab from dependencies to prevent auto-calls when switching
-    // Remove historicalSubTab from dependencies to prevent auto-calls when switching tabs
     realTimeIntervalSelection, // Keep for real-time updates
-    lastHistoricalIntervalSelection, // Keep for historical last interval updates
-    // Remove startDate, endDate from dependencies - we'll handle range updates manually
     historyPagination.page,
     historyPagination.limit,
     selectedParameters,
+    activeChartTab
   ]);
 
-  // Add this new useEffect for auto-refresh graph data (similar to history refresh)
-  useEffect(() => {
-    if (!deviceId) return;
-
-    let intervalId: NodeJS.Timeout;
-
-    // Function to refresh graph data
-    const refreshGraphData = async () => {
-      // Only auto-refresh if we're in Real Time mode
-      if (activeChartTab !== "realTime") {
-        return;
-      }
-
-      try {
-        const alltypeParam = selectedParameters.includes("all")
-          ? "all"
-          : selectedParameters.join(",");
-        const queryParams = `?paramType=all&lastInterval=${realTimeIntervalSelection}&alltype=${alltypeParam}`;
-
-        const response = await getECDeviceGraphData(deviceId, queryParams);
-
-        console.log(
-          "Auto-refreshed graph data:",
-          response?.data?.finalResponse
-        );
-
-        // Format the series data
-        const formattedSeries = (response?.data?.finalResponse || []).map(
-          (series: any) => ({
-            ...series,
-            data: series.data.map((point: any) => {
-              let y = point.y;
-
-              if (!isNaN(Number(y))) {
-                const num = Number(y);
-
-                // Check if it's in exponential form or extremely large
-                if (num.toString().includes("e") || Math.abs(num) > 1e10) {
-                  // Keep only first 3 characters of the full number string
-                  y = num.toString().replace(/e.*$/, ""); // remove exponent
-                  y = y.replace(".", ""); // remove dot if present
-                  y = y.slice(0, 3); // take first 3 digits
-                  if (num < 0) y = "-" + y.replace("-", ""); // keep negative sign
-                } else {
-                  // Normal decimal -> keep 3 decimals
-                  y = num.toFixed(3);
-                }
-              }
-
-              return { ...point, y };
-            }),
-          })
-        );
-
-        setChartSeriesData(formattedSeries);
-        setChartError(null); // Clear any previous errors
-      } catch (error: any) {
-        console.error("Error auto-refreshing graph data:", error);
-        // Don't set error state for auto-refresh failures to avoid disrupting user experience
-      }
-    };
-
-    // Set up interval for auto-refresh (every 1 minute)
-    intervalId = setInterval(refreshGraphData, 60000); // 60000ms = 1 minute
-
-    // Clean up interval
-    return () => {
-      if (intervalId) {
-        clearInterval(intervalId);
-      }
-    };
-  }, [deviceId, activeChartTab, realTimeIntervalSelection, selectedParameters]); // Dependencies for auto-refresh
 
   const handleRealTimeToggle = () => {
     setShowRealTimeDropdown(!showRealTimeDropdown);
@@ -565,33 +573,29 @@ const SplineArea: React.FC<SplineAreaProps> = ({
     setActiveChartTab("realTime"); // Ensure Real Time tab is active
   };
 
+
   const handleHistoricalToggle = () => {
     setShowHistoricalDropdown(!showHistoricalDropdown);
     setShowRealTimeDropdown(false); // Close real time if historical is opened
     setActiveChartTab("historical"); // Ensure Historical tab is active
   };
 
+
   const handleRealTimeSelectChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
       setRealTimeIntervalSelection(e.target.value);
-      // Optionally close dropdown after selection: setShowRealTimeDropdown(false);
     },
     []
   );
 
-  const handleLastHistoricalSelectChange = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      setLastHistoricalIntervalSelection(e.target.value);
-      // Optionally close dropdown after selection: setShowHistoricalDropdown(false);
-    },
-    []
-  );
 
+  // UPDATED: Range update function (matching first codebase)
   const handleRangeUpdate = useCallback(async () => {
     if (!deviceId) {
       setChartError("Device ID is missing for chart data.");
       return;
     }
+
 
     if (!startDate || !endDate) {
       setChartError("Please select both start and end dates.");
@@ -600,30 +604,45 @@ const SplineArea: React.FC<SplineAreaProps> = ({
       return;
     }
 
+
     setChartLoading(true);
     setChartError(null);
 
-    // Determine alltype parameter
-    const alltypeParam = selectedParameters.includes("all")
-      ? "all"
-      : selectedParameters.join(",");
 
-    // Historical Range query
-    const queryParams = `?rangeFrom=${startDate}&rangeTo=${endDate}&paramType=all&alltype=${alltypeParam}`;
+    // UPDATED: Use same date formatting as first codebase
+    const formatDateTimeForAPI = (dateTime: string) => {
+      return (dateTime.replace("T", " ") + ":00").replace(" ", "%20");
+    };
+
+
+    const formattedStart = formatDateTimeForAPI(startDate);
+    const formattedEnd = formatDateTimeForAPI(endDate);
+
+
+    const alltypeParam = selectedParameters.includes('all') ? 'all' : selectedParameters.join(',');
+
+
+    // UPDATED: Use rangeFrom and rangeTo format (same as first codebase)
+    const queryParams = `?rangeFrom=${formattedStart}&rangeTo=${formattedEnd}&paramType=all&alltype=${alltypeParam}`;
+
 
     try {
       const response = await getECDeviceGraphData(deviceId, queryParams);
+
 
       const historyQueryParams =
         queryParams +
         `&page=${historyPagination.page}&limit=${historyPagination.limit}`;
 
+
       setLoadingHistory(true);
+
 
       const historyRes = await fetchECDeviceHistory(
         deviceId,
         historyQueryParams
       );
+
 
       setHistory(historyRes.data.rows || []);
       setHistoryPagination((prev) => ({
@@ -634,14 +653,17 @@ const SplineArea: React.FC<SplineAreaProps> = ({
         totalPages: historyRes.data.pagination?.totalPages || 0,
       }));
 
+
       const formattedSeries = (response?.data?.finalResponse || []).map(
         (series: any) => ({
           ...series,
           data: series.data.map((point: any) => {
             let y = point.y;
 
+
             if (!isNaN(Number(y))) {
               const num = Number(y);
+
 
               // Check if it's in exponential form or extremely large
               if (num.toString().includes("e") || Math.abs(num) > 1e10) {
@@ -656,10 +678,12 @@ const SplineArea: React.FC<SplineAreaProps> = ({
               }
             }
 
+
             return { ...point, y };
           }),
         })
       );
+
 
       setChartSeriesData(formattedSeries);
     } catch (error: any) {
@@ -679,7 +703,8 @@ const SplineArea: React.FC<SplineAreaProps> = ({
     selectedParameters,
     historyPagination.page,
     historyPagination.limit,
-  ]); // Add dependencies for range update
+  ]);
+
 
   // Memoize chart options for performance
   const memoizedChartOptions: ApexOptions = useMemo(() => {
@@ -688,6 +713,7 @@ const SplineArea: React.FC<SplineAreaProps> = ({
       series: chartSeriesData,
     };
   }, [chartSeriesData]);
+
 
   return (
     <Card className="mb-4 shadow-sm border-0">
@@ -708,9 +734,10 @@ const SplineArea: React.FC<SplineAreaProps> = ({
               {selectedParameters.length === 0
                 ? "Select Parameter"
                 : parameterOptions.find(
-                    (opt) => opt.id === selectedParameters[0]
-                  )?.label}
+                  (opt) => opt.id === selectedParameters[0]
+                )?.label}
             </Dropdown.Toggle>
+
 
             <Dropdown.Menu className="p-2" style={{ minWidth: "180px" }}>
               {parameterOptions.map((option) => (
@@ -721,12 +748,13 @@ const SplineArea: React.FC<SplineAreaProps> = ({
                   name="parameter"
                   label={option.label}
                   checked={selectedParameters.includes(option.id)}
-                  onChange={() => setSelectedParameters([option.id])} // <-- single selection
+                  onChange={() => setSelectedParameters([option.id])}
                   className="mb-2"
                 />
               ))}
             </Dropdown.Menu>
           </Dropdown>
+
 
           {/* Real Time Dropdown */}
           <Dropdown
@@ -744,6 +772,7 @@ const SplineArea: React.FC<SplineAreaProps> = ({
               Real Time
             </Dropdown.Toggle>
 
+
             <Dropdown.Menu className="p-3" style={{ minWidth: "200px" }}>
               <div className="fw-semibold mb-1" style={{ fontSize: "0.9rem" }}>
                 Time window
@@ -751,7 +780,7 @@ const SplineArea: React.FC<SplineAreaProps> = ({
               <Form.Select
                 value={realTimeIntervalSelection}
                 onChange={handleRealTimeSelectChange}
-                style={{ minWidth: "150px" }} // Added minWidth for consistency
+                style={{ minWidth: "150px" }}
               >
                 <option value="15">15 minutes</option>
                 <option value="30">30 minutes</option>
@@ -766,7 +795,8 @@ const SplineArea: React.FC<SplineAreaProps> = ({
             </Dropdown.Menu>
           </Dropdown>
 
-          {/* Historical Dropdown */}
+
+          {/* UPDATED: Historical Dropdown - Only Range option (same as first codebase) */}
           <Dropdown
             show={showHistoricalDropdown}
             onToggle={handleHistoricalToggle}
@@ -783,105 +813,50 @@ const SplineArea: React.FC<SplineAreaProps> = ({
               Historical
             </Dropdown.Toggle>
 
+
             <Dropdown.Menu className="p-3" style={{ minWidth: "400px" }}>
-              {/* Last/Range Sub-tabs inside Historical Dropdown */}
-              <Nav
-                variant="pills"
-                defaultActiveKey="last"
-                onSelect={(selectedKey) =>
-                  setHistoricalSubTab(selectedKey as "last" | "range")
-                }
-                className="mb-3"
-              >
-                <Nav.Item>
-                  <Nav.Link eventKey="last">Last</Nav.Link>
-                </Nav.Item>
-                <Nav.Item>
-                  <Nav.Link eventKey="range">Range</Nav.Link>
-                </Nav.Item>
-              </Nav>
-
-              {/* Content based on Historical Sub-tab */}
-              {historicalSubTab === "last" && (
-                <div className="d-flex flex-column align-items-start">
-                  <div
-                    className="fw-semibold mb-1"
-                    style={{ fontSize: "0.9rem" }}
-                  >
-                    Time window
-                  </div>
-                  <Form.Select
-                    value={lastHistoricalIntervalSelection}
-                    onChange={handleLastHistoricalSelectChange}
-                    style={{ minWidth: "150px" }}
-                  >
-                    <option value="15">15 minutes</option>
-                    <option value="30">30 minutes</option>
-                    <option value="60">1 hour</option>
-                    <option value="180">3 hours</option>
-                    <option value="360">6 hours</option>
-                    <option value="720">12 hours</option>
-                    <option value="1440">1 day</option>
-                    <option value="4320">3 days</option>
-                    <option value="10080">7 days</option>
-                  </Form.Select>
+              {/* REMOVED: Last/Range tabs - only Range functionality remains (same as first codebase) */}
+              <div className="d-flex flex-column align-items-start">
+                <div className="fw-semibold mb-1" style={{ fontSize: "0.9rem" }}>
+                  Time Range
                 </div>
-              )}
-
-              {historicalSubTab === "range" && (
-                <div className="d-flex flex-column align-items-start">
-                  <div
-                    className="fw-semibold mb-1"
-                    style={{ fontSize: "0.9rem" }}
-                  >
-                    Time window
-                  </div>
-                  <div className="d-flex flex-wrap align-items-center">
-                    <Form.Control
-                      type="date"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      placeholder="Start Date"
-                      className="me-2 mb-2"
-                      style={{ width: "150px" }}
-                    />
-                    <span className="me-2 mb-2">To</span>
-                    <Form.Control
-                      type="date"
-                      value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      placeholder="End Date"
-                      className="me-3 mb-2"
-                      style={{ width: "150px" }}
-                    />
-                    <div className="d-flex gap-2">
-                      <Button variant="primary" onClick={handleRangeUpdate}>
-                        Update
-                      </Button>
-                      <Button
-                        variant="outline-secondary"
-                        onClick={() => {
-                          setStartDate("");
-                          setEndDate("");
-                        }}
-                      >
-                        Clear
-                      </Button>
-                    </div>
+                <div className="d-flex flex-wrap align-items-center">
+                  {/* UPDATED: Changed from type="date" to "datetime-local" (same as first codebase) */}
+                  <Form.Control
+                    type="datetime-local"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    placeholder="Start Date"
+                    className="me-2 mb-2"
+                    style={{ width: "150px" }}
+                  />
+                  <span className="me-2 mb-2">To</span>
+                  <Form.Control
+                    type="datetime-local"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    placeholder="End Date"
+                    className="me-3 mb-2"
+                    style={{ width: "150px" }}
+                  />
+                  <div className="d-flex gap-2">
+                    <Button variant="primary" onClick={handleRangeUpdate}>
+                      Update
+                    </Button>
+                    <Button
+                      variant="outline-secondary"
+                      onClick={() => {
+                        setStartDate("");
+                        setEndDate("");
+                      }}
+                    >
+                      Clear
+                    </Button>
                   </div>
                 </div>
-              )}
+              </div>
             </Dropdown.Menu>
           </Dropdown>
-
-          {/* Export Chart Button (if specific to chart, otherwise keep outside) */}
-          <Button
-            variant="primary"
-            className="ms-3"
-            onClick={() => handleExportData(id)}
-          >
-            Export Chart <i className="bi bi-download"></i>
-          </Button>
         </div>
       </Card.Header>
       <Card.Body>
@@ -900,7 +875,7 @@ const SplineArea: React.FC<SplineAreaProps> = ({
           <ReactApexChart
             height={360}
             options={memoizedChartOptions}
-            series={chartSeriesData} // Ensure this is only the series data
+            series={chartSeriesData}
             type="area"
           />
         ) : (
@@ -933,16 +908,30 @@ export default function DeviceDetail() {
   const [error, setError] = useState("");
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [showAllDeviceDetails, setShowAllDeviceDetails] = useState(false);
+  const [socketGraphData, setSocketGraphData] = useState<any>(null);
 
   useEffect(() => {
     if (!id) return;
 
-    const socket = io("http://localhost:5000");
+    const socket = io("http://143.110.188.102:3002");
 
     socket.on(`new_data_${id}`, (newMetric: DeviceMetricData) => {
       console.log("Real-time metric update:", newMetric);
 
       setMetric(newMetric);
+
+      const newHistoryEntry = {
+        ...newMetric,
+        created_at: new Date().toISOString()
+      };
+
+      // Add to history table (append at beginning)
+      setHistory(prev => [newHistoryEntry, ...prev.slice(0, 49)]);
+    });
+
+    socket.on(`graph_data_${id}`, (newGraphData: any) => {
+      console.log("Real-time graph data update:", newGraphData);
+      setSocketGraphData(newGraphData);
     });
 
     socket.on("connect_error", (err: any) => {
@@ -986,10 +975,6 @@ export default function DeviceDetail() {
 
         setMetric(res.data);
       } catch (err: any) {
-        // showErrorToast(
-        //   "Error",
-        //   err?.response?.data?.message || "Unable to load latest telemetry",
-        // );
       } finally {
         setLoading(false);
       }
@@ -1091,36 +1076,6 @@ export default function DeviceDetail() {
     );
   };
 
-  useEffect(() => {
-    if (!id) return;
-
-    if (!historyQueryParams) {
-      return;
-    }
-
-    const fetchHistoryData = async () => {
-      try {
-        const res = await fetchECDeviceHistory(id, historyQueryParams);
-
-        setHistory(res.data.rows || []);
-      } catch (err: any) {
-        showErrorToast(
-          "Error",
-          err?.response?.data?.message || "Unable to load history"
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchHistoryData(); // Initial fetch
-
-    // ✅ Refresh every 1 min
-    const historyIntervalId = setInterval(fetchHistoryData, 60000);
-
-    return () => clearInterval(historyIntervalId);
-  }, [id, historyQueryParams]);
-
   const handlePageChange = useCallback((newPage: number) => {
     setHistoryPagination((prev) => ({
       ...prev,
@@ -1212,15 +1167,15 @@ export default function DeviceDetail() {
                     Last Updated On:{" "}
                     {device.last_updated_at
                       ? new Date(device.last_updated_at).toLocaleString(
-                          undefined,
-                          {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          }
-                        )
+                        undefined,
+                        {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }
+                      )
                       : "N/A"}
                   </h5>
                 </div>
@@ -1250,10 +1205,10 @@ export default function DeviceDetail() {
                               device.status_name === "Active"
                                 ? "success"
                                 : device.status_name === "Inactive"
-                                ? "secondary"
-                                : device.status_name === "Error"
-                                ? "danger"
-                                : "info"
+                                  ? "secondary"
+                                  : device.status_name === "Error"
+                                    ? "danger"
+                                    : "info"
                             }
                             className="fs-6 px-2 py-1"
                           >
@@ -1385,13 +1340,13 @@ export default function DeviceDetail() {
         {/* RIGHT COLUMN – Metrics, history, charts */}
         <Col md={8}>
           {/* Action Buttons */}
-          <Row className="mb-3">
+          {/* <Row className="mb-3">
             <Col className="d-flex justify-content-end gap-2">
-              {/* <Button
+              <Button
                 variant="outline-secondary"
                 onClick={() => alert("Filter options will open here!")}>
                 <IconifyIcon icon="tabler:filter" className="me-2" /> Filter
-              </Button> */}
+              </Button>
               <Button
                 variant="btn btn-primary"
                 onClick={() => handleExportData(id)}
@@ -1400,7 +1355,7 @@ export default function DeviceDetail() {
                 <IconifyIcon icon="flowbite:download-solid" className="ms-2" />
               </Button>
             </Col>
-          </Row>
+          </Row> */}
 
           {/* Metric boxes */}
           <Row className="g-3 mb-3">
@@ -1438,42 +1393,41 @@ export default function DeviceDetail() {
             ].map(({ label, key, unit, unitkey }) => (
               <Col sm={6} md={6} lg={6} key={label}>
                 <Card className="shadow-sm border-0 text-center h-100 position-relative">
-                  <NavLink to={key}>
-                    <Card.Body className="p-3">
-                      <h6 className="text-muted fw-semibold mb-2">{label}</h6>
-                      <h3 className="fw-bold mb-3">
-                        {metric
-                          ? `${metric[key as keyof DeviceMetricData]} ${unit}`
-                          : `0 ${unit}`}
-                      </h3>
+                  {/* <NavLink to={key}> */}
+                  <Card.Body className="p-3">
+                    <h6 className="text-muted fw-semibold mb-2">{label}</h6>
+                    <h3 className="fw-bold mb-3">
+                      {metric
+                        ? `${metric[key as keyof DeviceMetricData]} ${unit}`
+                        : `0 ${unit}`}
+                    </h3>
 
-                      {/* Small blue box for average daily value */}
-                      <div
-                        className="position-absolute"
-                        style={{
-                          bottom: "0px",
-                          left: "0px",
-                          backgroundColor: "#4f73df",
-                          color: "white",
-                          padding: "6px 10px",
-                          borderTopRightRadius: "5px",
-                          fontSize: "0.75rem",
-                          fontWeight: "600",
-                        }}
-                      >
-                        <div style={{ fontSize: "0.65rem", opacity: "0.9" }}>
-                          Avg. {label} Daily
-                        </div>
-                        <div style={{ fontSize: "0.8rem", fontWeight: "700" }}>
-                          {metric
-                            ? `${
-                                metric[unitkey as keyof DeviceMetricData]
-                              } ${unit}`
-                            : `0 ${unit}`}
-                        </div>
+                    {/* Small blue box for average daily value */}
+                    <div
+                      className="position-absolute"
+                      style={{
+                        bottom: "0px",
+                        left: "0px",
+                        backgroundColor: "#4f73df",
+                        color: "white",
+                        padding: "6px 10px",
+                        borderTopRightRadius: "5px",
+                        fontSize: "0.75rem",
+                        fontWeight: "600",
+                      }}
+                    >
+                      <div style={{ fontSize: "0.65rem", opacity: "0.9" }}>
+                        Avg. {label} Daily
                       </div>
-                    </Card.Body>
-                  </NavLink>
+                      <div style={{ fontSize: "0.8rem", fontWeight: "700" }}>
+                        {metric
+                          ? `${metric[unitkey as keyof DeviceMetricData]
+                          } ${unit}`
+                          : `0 ${unit}`}
+                      </div>
+                    </div>
+                  </Card.Body>
+                  {/* </NavLink> */}
                 </Card>
               </Col>
             ))}
@@ -1489,6 +1443,7 @@ export default function DeviceDetail() {
             historyPagination={historyPagination}
             setHistoryPagination={setHistoryPagination}
             setLoadingHistory={setLoadingHistory}
+            socketGraphData={socketGraphData}
           />
         </Col>
       </Row>
