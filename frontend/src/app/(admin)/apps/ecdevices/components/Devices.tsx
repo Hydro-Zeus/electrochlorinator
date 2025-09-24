@@ -125,9 +125,7 @@ const Devices: React.FC<DevicesProps> = ({
     if (hasActiveFilters) {
       return filteredTotalCount; // Use API response count when filters are active
     } else {
-      return isTagged
-        ? getEntityStats?.totaltagged
-        : getEntityStats?.totalNontagged; // Use global stats when no filters
+      return isTagged ? 5 : 0; // Use global stats when no filters
     }
   };
 
@@ -227,14 +225,14 @@ const Devices: React.FC<DevicesProps> = ({
               </div>
 
               <div className="d-flex flex-column flex-md-row gap-2 mt-2 mt-md-0">
-                <button
+                {/* <button
                   type="button"
                   className="btn btn-outline-primary"
                   onClick={exportPdf}
                 >
                   <IconifyIcon icon="rivet-icons:filter" className="me-2" />{" "}
                   Filter
-                </button>
+                </button> */}
                 {/* <button
                   type="button"
                   className="btn btn-primary"

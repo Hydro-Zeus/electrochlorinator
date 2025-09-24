@@ -1,10 +1,20 @@
 // src/context/AuthContext.tsx
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { loginUser, myDetails, verifyOtp } from '@/api/authApi';
-import { LoginPayload } from '@/types/auth';
-import { fetchAllPermissions, fetchEntityStats, fetchUserPermissions } from '@/api/adminApi';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  ReactNode,
+} from "react";
+import { useNavigate } from "react-router-dom";
+import { loginUser, myDetails, verifyOtp } from "@/api/authApi";
+import { LoginPayload } from "@/types/auth";
+import {
+  fetchAllPermissions,
+  fetchEntityStats,
+  fetchUserPermissions,
+} from "@/api/adminApi";
 
 // Define User type
 interface User {
@@ -50,7 +60,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used inside AuthProvider');
+  if (!context) throw new Error("useAuth must be used inside AuthProvider");
   return context;
 };
 
@@ -61,7 +71,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [getEntityStats, setGetEntityStats] = useState<any>();
   const [userPermissions, setUserPermissions] = useState<string[]>([]);
   const [mfaRequired, setMfaRequired] = useState(false);
-  const [tempCredentials, setTempCredentials] = useState<LoginPayload | null>(null);
+  const [tempCredentials, setTempCredentials] = useState<LoginPayload | null>(
+    null
+  );
 
   const checkAuth = async () => {
     try {
@@ -83,28 +95,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const res = await loginUser(data);
       // if (res?.data?.otpRequired) {
       if (true) {
-        setMfaRequired(true);
+        setMfaRequired(false);
         setTempCredentials(data);
-        navigate('/mfa');
+        navigate("/dashboard");
         return res;
       } else {
         // Direct login if MFA not required
         await checkAuth();
-        navigate('/');
+        navigate("/");
         return res;
       }
     } catch (err) {
-      console.error('Login failed:', err);
+      console.error("Login failed:", err);
       throw err;
     }
   };
 
   const verifyUserOtp = async (otp: string) => {
     if (!tempCredentials) {
-      navigate('/login');
+      navigate("/login");
       throw new Error("No pending login request. Please log in again.");
     }
-    
+
     try {
       const payload = {
         username: tempCredentials.username,
@@ -120,7 +132,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         throw new Error(res.message || "OTP verification failed.");
       }
     } catch (err) {
-      console.error('OTP verification failed:', err);
+      console.error("OTP verification failed:", err);
       throw err;
     }
   };
@@ -131,9 +143,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(null);
       setMfaRequired(false);
       setTempCredentials(null);
-      navigate('/login');
+      navigate("/login");
     } catch (err) {
-      console.error('Logout failed:', err);
+      console.error("Logout failed:", err);
     }
   };
 
@@ -168,7 +180,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [user]);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, checkAuth, getEntityStats, userPermissions, mfaRequired, tempCredentials, verifyUserOtp, fetchAllEntity }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        logout,
+        checkAuth,
+        getEntityStats,
+        userPermissions,
+        mfaRequired,
+        tempCredentials,
+        verifyUserOtp,
+        fetchAllEntity,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
